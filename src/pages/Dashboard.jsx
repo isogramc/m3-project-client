@@ -45,7 +45,7 @@ function Dashboard() {
                    setBlogPostArray(result.data.posts);
                }    
             })
-        }, [blogPostArray]);
+        }, [user._id]); // was [blogPostArray], which refetched in an endless loop
 
   return (
     <>
