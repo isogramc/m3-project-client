@@ -70,7 +70,7 @@ function NavBar() {
     ["Experiences", "#experiences"],
     ["Venues", "#venues"],
     ["Corporate", "#how-it-works"],
-    ["Journal", "/blog"],
+    ["Journal", "/journal"],
   ];
   const linkTone = solid ? "text-onyx/70 hover:text-emerald-ink" : "text-ivory/80 hover:text-ivory";
 
@@ -333,7 +333,7 @@ function HomePage() {
               <li><a href="#experiences" className="hover:text-ivory">Experiences</a></li>
               <li><a href="#venues" className="hover:text-ivory">Venues</a></li>
               <li><a href="#how-it-works" className="hover:text-ivory">Corporate</a></li>
-              <li><Link to="/blog" className="hover:text-ivory">Journal</Link></li>
+              <li><Link to="/journal" className="hover:text-ivory">Journal</Link></li>
             </ul>
           </div>
           <div>
