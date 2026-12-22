@@ -32,13 +32,16 @@ function BookingSuccessPage() {
         {!error && !booking && <p className="text-onyx/60">Confirming your booking…</p>}
         {booking && (
           <>
+            {params.get("test") && (
+              <p className="mb-6 rounded-xl border border-dashed border-gold px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-gold">Test booking — no payment was taken</p>
+            )}
             <div className="mx-auto mb-6 grid size-14 place-items-center rounded-full bg-emerald-ink text-gold text-2xl">✓</div>
             <h1 className="font-display text-4xl text-emerald-ink mb-3">
               {booking.status === "deposit_paid" ? "Your date is reserved" : "Payment received — confirming"}
             </h1>
             <p className="text-onyx/60 leading-relaxed mb-8">
               {booking.packageName} on {new Date(booking.eventDate).toLocaleDateString(undefined, { dateStyle: "long", timeZone: "UTC" })} for {booking.guests} guests.
-              A receipt is on its way to your inbox, and our team will be in touch to begin curating your evening.
+              We’ve emailed you a private link to your booking page, where you can add your guest list. Our team will be in touch to begin curating your evening.
             </p>
           </>
         )}

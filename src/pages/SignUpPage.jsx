@@ -1,119 +1,82 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { Link, useNavigate } from "react-router-dom";
+import AuthShell, { authInput, authButton } from "../components/AuthShell";
 
-
-// Import the string from the .env with URL of the API/server - http://localhost:5005
 const API_URL = import.meta.env.VITE_API_URL;
+const RULES = [
+  { test: (p) => p.length >= 6, label: "At least 6 characters" },
+  { test: (p) => /[a-z]/.test(p), label: "A lowercase letter" },
+  { test: (p) => /[A-Z]/.test(p), label: "An uppercase letter" },
+  { test: (p) => /\d/.test(p), label: "A number" },
+];
 
-
+// Accounts are for Maison Intrigue staff. New accounts wait until an admin approves them.
 function SignUpPage() {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [errorMessage, setErrorMessage] = useState(undefined);
-
+  const [errorMessage, setErrorMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
-  
-  const handleEmail = (e) => setEmail(e.target.value);
-  const handlePassword = (e) => setPassword(e.target.value);
-  const handleName = (e) => setName(e.target.value);
-
-  
-  const handleSignupSubmit = (e) => {
+  const handleSignupSubmit = async (e) => {
     e.preventDefault();
-    // Create an object representing the request body
-    const requestBody = { email, password, name };
-
-    // Make an axios request to the API
-    // If POST request is successful redirect to login page
-    // If the request resolves with an error, set the error message in the state
-    axios.post(`${API_URL}/auth/signup`, requestBody)
-      .then(() => {
-        navigate("/login");
-      })
-      .catch((error) => {
-        const errorDescription = error.response.data.message;
-        setErrorMessage(errorDescription);
-      })
+    if (!RULES.every((r) => r.test(password))) return setErrorMessage("Your password doesn't meet all the requirements yet.");
+    setErrorMessage("");
+    setSubmitting(true);
+    try {
+      const { data } = await axios.post(`${API_URL}/auth/signup`, { name, email, password });
+      const approved = data.user?.role === "admin";
+      navigate("/login", {
+        state: {
+          message: approved
+            ? "Your admin account is ready. Log in to continue."
+            : "Thanks! An admin will approve your account. You can log in now, and you'll get access once you're approved.",
+        },
+      });
+    } catch (error) {
+      setErrorMessage(error.response?.data?.message || "Could not create the account. Please try again.");
+      setSubmitting(false);
+    }
   };
 
-  
   return (
-    <div className="CohortCreatePage p-8 pb-16 mb-10 mt-10 rounded-lg shadow-md flex flex-col h-full relative w-full max-w-3xl mx-auto">
-      <div className="flex justify-center items-center mb-4 pt-8 absolute top-0 left-0 right-0 py-2 shadow-sm"></div>
-
-      <form
-        onSubmit={handleSignupSubmit}
-        className="grid grid-cols-1 gap-4 overflow-y-auto mt-12 px-4"
-      >
-        <h3 className="text-2xl font-semibold text-gray-700 mb-6 sticky left-0">
-          Sign Up
-        </h3>
-
-        <label
-          htmlFor="email"
-          className="text-gray-600 text-left ml-1 -mb-2 text-l font-bold"
-        >
-          Email
+    <AuthShell
+      eyebrow="Staff area"
+      title="Join the team."
+      subtitle="Accounts are for Maison Intrigue employees. An admin approves each new account. Booking an event? You don't need an account."
+      footer={<>Already have an account? <Link to="/login" className="font-semibold text-emerald-ink hover:underline">Log in</Link></>}
+    >
+      <form onSubmit={handleSignupSubmit} className="space-y-5">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-onyx/80">Full name</span>
+          <input name="name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={authInput} />
         </label>
-        <input
-          type="email"
-          name="email"
-          id="email"
-          value={email}
-          onChange={handleEmail}
-          className="border rounded p-2 w-full mb-6"
-          autoComplete="off"
-        />
-
-        <label
-          htmlFor="password"
-          className="text-gray-600 text-left ml-1 -mb-2 text-l font-bold"
-        >
-          Password
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-onyx/80">Work email</span>
+          <input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} />
         </label>
-        <input
-          type="password"
-          name="password"
-          id="password"
-          value={password}
-          onChange={handlePassword}
-          className="border rounded p-2 w-full mb-6"
-          autoComplete="off"
-        />
-
-<label
-          htmlFor="name"
-          className="text-gray-600 text-left ml-1 -mb-2 text-l font-bold"
-        >
-          Name
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-onyx/80">Password</span>
+          <input type="password" name="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={authInput} />
         </label>
-        <input
-          type="text"
-          name="name"
-          id="name"
-          value={name}
-          onChange={handleName}
-          className="border rounded p-2 w-full mb-6"
-          autoComplete="off"
-        />        
-
-        <button
-          type="submit"
-          className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded mt-4 transition duration-150 ease-in-out"
-        >
-          Create Account
-        </button>
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+          {RULES.map((r) => {
+            const ok = r.test(password);
+            return (
+              <li key={r.label} className={`flex items-center gap-1.5 ${ok ? "text-emerald-ink" : "text-stone"}`}>
+                <span className={`grid size-4 place-items-center rounded-full text-[10px] ${ok ? "bg-emerald-ink text-ivory" : "ring-1 ring-stone/50"}`}>{ok ? "✓" : ""}</span>
+                {r.label}
+              </li>
+            );
+          })}
+        </ul>
+        {errorMessage && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200" role="alert">{errorMessage}</p>}
+        <button type="submit" disabled={submitting} className={authButton}>{submitting ? "Creating account…" : "Request account"}</button>
       </form>
-
-      {errorMessage && <p className="error-message">{errorMessage}</p>}
-
-      <p className="mt-10 mb-2">Already have an account?</p>
-      <Link to={"/login"}> Log in</Link>
-    </div>
-  )
+    </AuthShell>
+  );
 }
 
 export default SignUpPage;

@@ -1,107 +1,61 @@
 import { useState, useContext } from "react";
 import axios from "axios";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/auth.context";
+import AuthShell, { authInput, authButton } from "../components/AuthShell";
 
-
-// Import the string from the .env with URL of the API/server - http://localhost:5005
 const API_URL = import.meta.env.VITE_API_URL;
-
 
 function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState(undefined);
-
+  const [errorMessage, setErrorMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const { storeToken, authenticateUser } = useContext(AuthContext);
 
-  const { storeToken, authenticateUser, isAdminUser } = useContext(AuthContext);
-
-  const handleEmail = (e) => setEmail(e.target.value);
-  const handlePassword = (e) => setPassword(e.target.value);
-
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    const requestBody = { email, password };
-
-    axios
-      .post(`${API_URL}/auth/login`, requestBody)
-      .then((response) => {
-        console.log(response.data);
-        console.log("JWT token", response.data.authToken);
-
-        storeToken(response.data.authToken);
-
-        authenticateUser();
-        
-        setTimeout(() => {
-            navigate("/dashboard");
-        }, 1000);
-       
-      })
-      .catch((error) => {
-        const errorDescription = error.response.data.message;
-        setErrorMessage(errorDescription);
-      });
+    setErrorMessage("");
+    setSubmitting(true);
+    try {
+      const { data } = await axios.post(`${API_URL}/auth/login`, { email, password });
+      storeToken(data.authToken);
+      authenticateUser();
+      navigate("/dashboard");
+    } catch (error) {
+      setErrorMessage(error.response?.data?.message || "Could not log in. Please try again.");
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="CohortCreatePage p-8 pb-16 mb-10 mt-10 rounded-lg shadow-md flex flex-col h-full relative w-full max-w-3xl mx-auto">
-      <div className="flex justify-center items-center mb-4 pt-8 absolute top-0 left-0 right-0 py-2 shadow-sm"></div>
-
-      <form
-        onSubmit={handleLoginSubmit}
-        className="grid grid-cols-1 gap-4 overflow-y-auto mt-12 px-4"
-      >
-        <h3 className="text-2xl font-semibold text-gray-700 mb-6 sticky left-0">
-          Login
-        </h3>
-
-        <label
-          htmlFor="email"
-          className="text-gray-600 text-left ml-1 -mb-2 text-l font-bold"
-        >
-          Email
+    <AuthShell
+      eyebrow="Staff area"
+      title="Welcome back."
+      subtitle="For the Maison Intrigue team. Clients: your booking link is in your confirmation email."
+      footer={<>New to the team? <Link to="/signup" className="font-semibold text-emerald-ink hover:underline">Request an account</Link></>}
+    >
+      {location.state?.message && (
+        <p className="mb-5 rounded-xl bg-emerald-ink/5 px-4 py-3 text-sm text-emerald-ink ring-1 ring-emerald-ink/15" role="status">{location.state.message}</p>
+      )}
+      <form onSubmit={handleLoginSubmit} className="space-y-5">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-onyx/80">Email</span>
+          <input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} />
         </label>
-        <input
-          type="email"
-          name="email"
-          id="email"
-          value={email}
-          onChange={handleEmail}
-          className="border rounded p-2 w-full mb-6"
-          autoComplete="off"
-        />
-
-        <label
-          htmlFor="password"
-          className="text-gray-600 text-left ml-1 -mb-2 text-l font-bold"
-        >
-          Password
+        <label className="block">
+          <span className="mb-1.5 flex items-baseline justify-between text-sm font-medium text-onyx/80">
+            Password
+            <Link to="/forgot-password" state={{ email }} className="text-xs font-semibold text-emerald-ink hover:underline">Forgot password?</Link>
+          </span>
+          <input type="password" name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={authInput} />
         </label>
-        <input
-          type="password"
-          name="password"
-          id="password"
-          value={password}
-          onChange={handlePassword}
-          className="border rounded p-2 w-full mb-6"
-          autoComplete="off"
-        />
-
-        <button
-          type="submit"
-          className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded mt-4 transition duration-150 ease-in-out"
-        >
-          Log In
-        </button>
+        {errorMessage && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200" role="alert">{errorMessage}</p>}
+        <button type="submit" disabled={submitting} className={authButton}>{submitting ? "Logging in…" : "Log in"}</button>
       </form>
-
-      {errorMessage && <p className="error-message">{errorMessage}</p>}
-
-      <p className="mt-10 mb-2">Don&apos;t have an account yet?</p>
-      <Link to={"/signup"}> Sign Up</Link>
-    </div>
+    </AuthShell>
   );
 }
 

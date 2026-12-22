@@ -42,18 +42,16 @@ function AuthProviderWrapper(props) {
 
           //console.log("user", userVal.role, userVal.role === "admin"); 
 
-          if(userVal.role === "admin") {
-            setIsAdminUser(true); 
-          }
+          setIsAdminUser(userVal.role === "admin");
 
           //console.log("isAdminUser", isAdminUser);
           
         })
         .catch((error) => {
-          if (error) {
-            setAuthError(error.response.data.message);
-            return;
-          }
+          // Expired or invalid token: forget it and show the site as logged out.
+          // (Previously this returned early and left the app stuck on "Loading ...".)
+          setAuthError(error.response?.data?.message || null);
+          localStorage.removeItem("authToken");
           // If the server sends an error response (invalid token)
           // Update state variables
           setIsLoggedIn(false);

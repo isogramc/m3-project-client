@@ -5,6 +5,7 @@ import BlogEditDelete from "../components/BlogEditDelete";
 import { useState, useEffect, useContext } from "react";
 import axios from "axios";
 import { AuthContext } from "../context/auth.context";
+import AuthShell from "../components/AuthShell";
 
 
 function Dashboard() {
@@ -46,6 +47,15 @@ function Dashboard() {
                }    
             })
         }, [user._id]); // was [blogPostArray], which refetched in an endless loop
+
+  // New staff accounts wait for an admin's approval before they can see anything.
+  if (user.role === "pending") {
+    return (
+      <AuthShell eyebrow="Staff area" title="Almost there." subtitle={`Thanks, ${user.name}. An admin needs to approve your account before you can see events.`}>
+        <p className="text-sm text-onyx/60">You&apos;ll have access as soon as you&apos;re approved. Just refresh this page.</p>
+      </AuthShell>
+    );
+  }
 
   return (
     <>

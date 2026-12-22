@@ -46,11 +46,13 @@ function BookingPage() {
   });
   const [error, setError] = useState(params.get("cancelled") ? "Payment was cancelled — your date hasn't been reserved yet." : "");
   const [submitting, setSubmitting] = useState(false);
+  const [testMode, setTestMode] = useState(false);
 
   useEffect(() => {
     axios.get(`${API_URL}/api/packages`).then(({ data }) => {
       setPackages(data.packages);
       setCurrency(data.currency);
+      setTestMode(Boolean(data.testMode));
       setForm((f) => ({ ...f, packageId: f.packageId || data.packages[0]?.id || "" }));
     }).catch(() => setError("We couldn't load our experiences. Please refresh the page."));
     axios.get(`${API_URL}/api/bookings/availability`).then(({ data }) => setUnavailable(data.unavailable)).catch(() => {});
@@ -59,18 +61,31 @@ function BookingPage() {
   const selected = packages.find((p) => p.id === form.packageId);
   const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  // simulate = true uses the test-mode endpoint, which books the date without Stripe.
+  const startCheckout = async (simulate) => {
     if (!form.eventDate) return setError("Pick a date on the calendar to continue.");
     setError("");
     setSubmitting(true);
     try {
-      const { data } = await axios.post(`${API_URL}/api/bookings/checkout`, { ...form, guests: Number(form.guests) });
-      window.location.assign(data.url); // Stripe's hosted, secure checkout page
+      const path = simulate ? "test-checkout" : "checkout";
+      const { data } = await axios.post(`${API_URL}/api/bookings/${path}`, { ...form, guests: Number(form.guests) });
+      window.location.assign(data.url); // Stripe's checkout page, or straight to the confirmation in test mode
     } catch (err) {
       setError(err.response?.data?.message || "Something went wrong. Please try again.");
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    startCheckout(false);
+  };
+
+  const handleSimulate = () => {
+    // Uses the browser's own form check so required fields are filled in first.
+    const formEl = document.getElementById("booking-form");
+    if (formEl && !formEl.reportValidity()) return;
+    startCheckout(true);
   };
 
   const input = "w-full rounded-xl border-0 bg-ivory/70 px-4 py-3 text-onyx ring-1 ring-black/10 placeholder:text-stone/70 transition focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-ink";
@@ -92,7 +107,7 @@ function BookingPage() {
           <p className="mt-4 text-lg text-onyx/60">Choose an experience and a date, then hold it with a deposit. The balance is invoiced once your event is curated.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="grid gap-8 lg:grid-cols-[1fr_380px]">
+        <form id="booking-form" onSubmit={handleSubmit} className="grid gap-8 lg:grid-cols-[1fr_380px]">
           <div className="space-y-6">
             <Step n="1" title="Experience">
               <div className="grid gap-3 sm:grid-cols-3">
@@ -160,6 +175,17 @@ function BookingPage() {
               {submitting ? "Opening secure checkout…" : "Continue to payment"}
             </button>
             <p className="mt-4 text-center text-xs text-ivory/40">Cards are processed by Stripe. We never see or store your card details.</p>
+
+            {testMode && (
+              <div className="mt-6 rounded-2xl border border-dashed border-gold/60 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">Test mode</p>
+                <p className="mt-1 text-xs text-ivory/60">Books the date as if the deposit was paid. No card is charged. This button disappears once test mode is switched off.</p>
+                <button type="button" onClick={handleSimulate} disabled={submitting || !selected}
+                  className="mt-3 w-full rounded-full py-3 text-sm font-semibold text-gold ring-1 ring-gold/60 transition hover:bg-gold/10 disabled:opacity-50">
+                  Simulate payment
+                </button>
+              </div>
+            )}
           </aside>
         </form>
       </main>

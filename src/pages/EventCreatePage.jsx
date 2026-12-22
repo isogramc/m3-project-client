@@ -56,7 +56,7 @@ function EventCreatePage() {
     setErrorMessage("");
     setSaving(true);
     try {
-      await axios.post(`${API_URL}/api/events`, {
+      await axios.post(`${API_URL}/api/manage/events`, {
         ...event,
         numberOfGuests: event.numberOfGuests ? Number(event.numberOfGuests) : undefined,
         budget: event.budget ? Number(event.budget) : undefined,

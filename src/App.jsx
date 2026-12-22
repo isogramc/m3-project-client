@@ -9,6 +9,9 @@ import Blog from "./pages/Blog";
 import EventCreatePage from "./pages/EventCreatePage";
 import { Routes, Route } from 'react-router';
 import BookingPage from './pages/BookingPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import MyBookingPage from './pages/MyBookingPage';
 import BookingSuccessPage from './pages/BookingSuccessPage';
 
 function App() {
@@ -21,7 +24,10 @@ function App() {
         <Route path="/blog" element={<Blog />} />
         <Route path="/login" element={<IsAnon><LoginPage /></IsAnon>} />
         <Route path="/signup" element={<IsAnon><SignUpPage /></IsAnon>} />
+        <Route path="/forgot-password" element={<IsAnon><ForgotPasswordPage /></IsAnon>} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/book" element={<BookingPage />} />
+        <Route path="/my-booking/:token" element={<MyBookingPage />} />
         <Route path="/booking/success" element={<BookingSuccessPage />} />
       </Routes>
     </>

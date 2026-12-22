@@ -92,9 +92,7 @@ function NavBar() {
               <Link to="/dashboard" className={`text-sm transition-colors ${linkTone}`}>Dashboard</Link>
               <button type="button" onClick={logOutUser} className={`text-sm transition-colors ${linkTone}`}>Log out</button>
             </>
-          ) : (
-            <Link to="/login" className={`text-sm transition-colors ${linkTone}`}>Log in</Link>
-          )}
+          ) : null}
           <Link to="/book" className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-onyx transition hover:bg-[#D8BC86] hover:shadow-lg hover:shadow-gold/30">
             Book
           </Link>
@@ -115,9 +113,7 @@ function NavBar() {
               ? <a key={label} href={href} onClick={() => setOpen(false)} className="block py-3 text-onyx/80">{label}</a>
               : <Link key={label} to={href} className="block py-3 text-onyx/80">{label}</Link>
           )}
-          {isLoggedIn
-            ? <Link to="/dashboard" className="block py-3 text-onyx/80">Dashboard</Link>
-            : <Link to="/login" className="block py-3 text-onyx/80">Log in</Link>}
+          {isLoggedIn && <Link to="/dashboard" className="block py-3 text-onyx/80">Dashboard</Link>}
           <Link to="/book" className="mt-3 block rounded-full bg-emerald-ink py-3 text-center font-semibold text-ivory">Book</Link>
         </div>
       )}
@@ -350,7 +346,11 @@ function HomePage() {
         </div>
         <div className="mx-auto mt-16 flex max-w-7xl flex-wrap justify-between gap-4 border-t border-ivory/10 px-6 pt-8 text-sm text-ivory/40 lg:px-10">
           <p>© {new Date().getFullYear()} Maison Intrigue. All rights reserved.</p>
-          <a href="#" className="hover:text-ivory">Privacy and terms</a>
+          <div className="flex gap-6">
+            <a href="#" className="hover:text-ivory">Privacy and terms</a>
+            {/* Accounts are for Maison Intrigue staff; clients use the private link in their confirmation email. */}
+            <Link to="/login" className="hover:text-ivory">Staff login</Link>
+          </div>
         </div>
       </footer>
     </div>
